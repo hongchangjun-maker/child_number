@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>숫자 맞추기 퀴즈 (유치원)</title>
+  <!-- 폰트: 기본 시스템 폰트 + 귀여운 포인트 폰트 -->
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#fef6ff; --bg2:#e7f3ff; --bg3:#fefae0; --panel:#ffffffaa; --card:#ffffff; --text:#222; --muted:#6b7280;
+      --primary:#7c3aed; --primary-600:#6d28d9; --primary-700:#5b21b6;
+      --green:#10b981; --red:#ef4444; --amber:#f59e0b; --blue:#3b82f6; --pink:#ec4899;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text); font-family:'Noto Sans KR', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Apple SD Gothic Neo", sans-serif;
+      background: radial-gradient(1200px 600px at 10% 10%, var(--bg1), transparent),
+                  radial-gradient(900px 500px at 90% 20%, var(--bg2), transparent),
+                  radial-gradient(1000px 600px at 50% 100%, var(--bg3), transparent),
+                  linear-gradient(180deg, #fff, #f8fbff 60%);
+      background-attachment: fixed;
+    }
+    .app{max-width:1100px; margin:0 auto; min-height:100%; padding:24px; display:flex; flex-direction:column; gap:16px}
+    header{display:flex; align-items:center; gap:12px; justify-content:space-between}
+    .title{display:flex; align-items:center; gap:12px}
+    .logo{width:48px; height:48px; border-radius:14px; display:grid; place-items:center; font-size:28px; box-shadow:var(--shadow);
+      background: conic-gradient(from 180deg, #a78bfa, #f472b6, #60a5fa, #a7f3d0, #fde68a, #a78bfa);
+      -webkit-background-clip:text; color:transparent; border:2px solid #a78bfa33;}
+    h1{font-family:'Jua', cursive; font-size:clamp(22px, 4vw, 34px); margin:0; color:#4c1d95; letter-spacing:0.3px}
+    .controls{display:flex; gap:8px; flex-wrap:wrap}
+    button, select{font-family:inherit}
+    .btn{border:none; background:var(--primary); color:#fff; padding:10px 14px; border-radius:14px; font-weight:700; cursor:pointer; box-shadow:var(--shadow);
+      transition:transform .06s ease, box-shadow .2s ease, background .2s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:active{transform:translateY(0)}
+    .btn.secondary{background:#111827;}
+    .btn.ghost{background:#ffffff; color:#111827; border:2px solid #e5e7eb}
+    .btn.mute{background:#f3f4f6; color:#111827}
+    .pill{display:inline-flex; gap:8px; align-items:center; background:#fff; border:2px solid #e5e7eb; padding:8px 12px; border-radius:999px; box-shadow:var(--shadow)}
+    .stat{font-weight:900}
+
+    .board{display:grid; grid-template-columns: 1fr 360px; gap:16px}
+    @media (max-width: 960px){ .board{grid-template-columns:1fr} }
+
+    .stage{background:var(--card); border-radius:24px; padding:20px; box-shadow:var(--shadow); position:relative; overflow:hidden; min-height:420px}
+    .stage-header{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px}
+    .prompt{font-family:'Jua', cursive; font-size:clamp(20px, 3.5vw, 28px)}
+
+    .canvas{display:grid; place-items:center; padding:14px; min-height:280px}
+    .items{display:grid; gap:10px; width:100%; align-content:center; justify-content:center}
+
+    .item{display:grid; place-items:center; width:64px; height:64px; border-radius:50%; position:relative}
+    .circle{ width:58px; height:58px; border-radius:50%; box-shadow: inset 0 0 0 8px var(--blue), 0 6px 14px rgba(59, 130, 246, .25); background: radial-gradient(circle at 30% 30%, #e0f2fe, #bfdbfe); }
+    .apple{font-size:44px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.12));}
+
+    .answers{display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; padding:12px}
+    @media (max-width:600px){ .answers{grid-template-columns:repeat(2, 1fr)} }
+
+    .choice{display:flex; align-items:center; justify-content:center; gap:10px; padding:16px; border-radius:18px; border:2px solid #e5e7eb; background:#fff; font-size:clamp(18px, 4vw, 28px); font-weight:900; cursor:pointer; position:relative;
+      box-shadow:var(--shadow); transition:transform .05s ease, background .2s, border-color .2s}
+    .choice:hover{transform:translateY(-1px)}
+    .choice.correct{border-color:var(--green); background:#ecfdf5}
+    .choice.wrong{border-color:var(--red); background:#fef2f2}
+    .badge{position:absolute; top:10px; right:10px; font-size:12px; background:#f3f4f6; padding:4px 8px; border-radius:999px; color:#374151}
+
+    .sidebar{display:grid; gap:14px}
+    .card{background:var(--card); border-radius:22px; box-shadow:var(--shadow); padding:16px}
+    .card h3{margin:0 0 8px 0; font-size:18px}
+
+    .settings-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .row{display:flex; align-items:center; gap:8px; justify-content:space-between}
+    label{font-weight:700}
+    select, input[type="number"]{padding:8px 10px; border-radius:12px; border:2px solid #e5e7eb; width:100%; font-weight:700}
+    .toggle{appearance:none; width:56px; height:32px; border-radius:999px; position:relative; border:2px solid #e5e7eb; background:#f3f4f6; cursor:pointer; outline:none; transition:background .2s}
+    .toggle:checked{background:#dbeafe; border-color:#bfdbfe}
+    .toggle:before{content:""; position:absolute; width:24px; height:24px; border-radius:50%; background:#fff; top:2px; left:2px; transition:left .2s}
+    .toggle:checked:before{left:28px}
+
+    .footer{display:flex; gap:10px; justify-content:center; align-items:center; color:var(--muted); font-size:12px; padding:16px}
+
+    /* 축하 컨페티 캔버스 */
+    #confetti{position:absolute; inset:0; pointer-events:none}
+
+    .sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title" role="heading" aria-level="1">
+        <div class="logo" aria-hidden="true">✨</div>
+        <h1>숫자 맞추기 퀴즈</h1>
+      </div>
+      <div class="controls">
+        <button class="btn" id="startBtn" aria-label="게임 시작">시작하기</button>
+        <button class="btn ghost" id="resetBtn" aria-label="점수 초기화">초기화</button>
+        <button class="btn mute" id="muteBtn" aria-pressed="false">🔊 소리 켜짐</button>
+        <button class="btn secondary" id="fullscreenBtn" aria-label="전체 화면">⛶ 전체화면</button>
+      </div>
+    </header>
+
+    <div class="board">
+      <main class="stage" aria-live="polite">
+        <div class="stage-header">
+          <div class="prompt"><span id="promptText">화면에 있는 개수를 맞춰보세요!</span></div>
+          <div class="pill" aria-label="현재 점수">
+            <span>점수:</span>
+            <span class="stat" id="score">0</span>
+            <span style="width:10px"></span>
+            <span>최고기록:</span>
+            <span class="stat" id="best">0</span>
+            <span style="width:10px"></span>
+            <span>연속:</span>
+            <span class="stat" id="streak">0</span>
+          </div>
+        </div>
+
+        <section class="canvas">
+          <div id="items" class="items" aria-label="문제 영역"></div>
+          <canvas id="confetti"></canvas>
+        </section>
+
+        <section class="answers" id="answers" aria-label="정답 선택"></section>
+      </main>
+
+      <aside class="sidebar" aria-label="설정 및 수업 도구">
+        <section class="card">
+          <h3>게임 설정</h3>
+          <div class="settings-grid">
+            <div class="row"><label for="mode">모드</label>
+              <select id="mode">
+                <option value="mix">섞음 (동그라미/사과)</option>
+                <option value="circle">동그라미만</option>
+                <option value="apple">사과만</option>
+              </select>
+            </div>
+            <div class="row"><label for="level">난이도</label>
+              <select id="level">
+                <option value="easy">쉬움 (1~5)</option>
+                <option value="normal" selected>보통 (1~10)</option>
+                <option value="hard">어려움 (1~20)</option>
+              </select>
+            </div>
+            <div class="row"><label for="choices">보기 개수</label>
+              <select id="choices">
+                <option value="3">3개</option>
+                <option value="4" selected>4개</option>
+                <option value="6">6개</option>
+              </select>
+            </div>
+            <div class="row"><label for="tts">문제 읽어주기</label>
+              <input id="tts" type="checkbox" class="toggle" />
+            </div>
+            <div class="row"><label for="shuffleKeys">숫자 키 입력</label>
+              <input id="hotkey" type="checkbox" class="toggle" checked />
+            </div>
+            <div class="row"><label for="maxNumber">최대 숫자 (선택)</label>
+              <input id="maxNumber" type="number" min="3" max="50" placeholder="비워두면 난이도 적용" />
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:12px">
+            <button class="btn" id="newQ">새 문제</button>
+            <button class="btn ghost" id="showAnswer">정답 보기</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>수업 도구</h3>
+          <div class="row" style="margin-bottom:8px">
+            <button class="btn" id="bigCount">큰 숫자 표시</button>
+            <button class="btn ghost" id="hideItems">그림 숨기기/보이기</button>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <button class="btn" id="exportCsv">결과 CSV 저장</button>
+            <button class="btn ghost" id="clearStats">기록 초기화</button>
+          </div>
+          <div class="row"><small class="muted">브라우저(LocalStorage)에 점수와 최고기록이 저장됩니다.</small></div>
+        </section>
+
+        <section class="card">
+          <h3>도움말</h3>
+          <ul style="margin:0 0 0 18px; padding:0; line-height:1.6">
+            <li>숫자 버튼을 누르거나 키보드 숫자키로 정답을 고를 수 있어요.</li>
+            <li>맞히면 축하 소리와 반짝! 틀리면 아쉽 소리와 진동.</li>
+            <li>문제 읽어주기를 켜면 "사과가 다섯 개! 몇 개일까요?"처럼 말해줘요.</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>© 2025 숫자 맞추기 퀴즈 — 교실/집 어디서나 즐겁게 🥳</span>
+    </footer>
+  </div>
+
+  <script>
+    // ===== 유틸 =====
+    const $ = (s, el = document) => el.querySelector(s);
+    const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const shuffle = arr => arr.sort(() => Math.random() - 0.5);
+
+    // ===== 상태 =====
+    const state = {
+      current: 0,
+      mode: localStorage.getItem('mode') || 'mix',
+      level: localStorage.getItem('level') || 'normal',
+      choices: parseInt(localStorage.getItem('choices') || '4', 10),
+      tts: localStorage.getItem('tts') === '1',
+      hotkey: localStorage.getItem('hotkey') !== '0',
+      maxNumber: parseInt(localStorage.getItem('maxNumber') || '0', 10),
+      score: parseInt(localStorage.getItem('score') || '0', 10),
+      best: parseInt(localStorage.getItem('best') || '0', 10),
+      streak: parseInt(localStorage.getItem('streak') || '0', 10),
+      mute: localStorage.getItem('mute') === '1',
+      history: JSON.parse(localStorage.getItem('history') || '[]'),
+    };
+
+    // ===== DOM 요소 =====
+    const itemsEl = $('#items');
+    const answersEl = $('#answers');
+    const scoreEl = $('#score');
+    const bestEl = $('#best');
+    const streakEl = $('#streak');
+    const promptText = $('#promptText');
+    const confettiCanvas = $('#confetti');
+
+    // ===== 오디오 (WebAudio - 외부 파일 없이 생성) =====
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = () => audioCtx.currentTime;
+    const beep = (freq=660, dur=0.12, type='sine', vol=0.15, when=0) => {
+      if (state.mute) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain(); g.gain.value = vol;
+      o.type = type; o.frequency.value = freq;
+      o.connect(g).connect(audioCtx.destination);
+      const t = now()+when; g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      o.start(t); o.stop(t+dur);
+    };
+    const correctSound = () => { [0,0.08,0.16].forEach((d,i)=>beep(700+i*120, .1, 'sine', .18, d)); };
+    const wrongSound = () => { beep(180,.15,'sawtooth',.2,0); beep(120,.25,'sawtooth',.18,.05); };
+    const clickSound = () => beep(520,.07,'square',.12,0);
+
+    // ===== 컨페티 =====
+    const confetti = (()=>{
+      const ctx = confettiCanvas.getContext('2d');
+      let parts = [], running=false, rafId=null;
+      const resetSize = ()=>{ confettiCanvas.width = confettiCanvas.clientWidth; confettiCanvas.height = 280; };
+      const colors=['#a78bfa','#60a5fa','#34d399','#f472b6','#fbbf24'];
+      const spawn = (n=120)=>{ parts = Array.from({length:n}, ()=>({
+        x: Math.random()*confettiCanvas.width,
+        y: -Math.random()*80,
+        r: 4+Math.random()*6,
+        c: colors[rand(0,colors.length-1)],
+        v: 1+Math.random()*3,
+        a: Math.random()*Math.PI
+      })); };
+      const step = ()=>{
+        ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+        parts.forEach(p=>{ p.y += p.v; p.x += Math.sin(p.a+=0.05); ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); });
+        if (parts.some(p=>p.y<confettiCanvas.height)) rafId=requestAnimationFrame(step); else running=false;
+      };
+      const fire = ()=>{ resetSize(); spawn(); if(!running){ running=true; step(); } };
+      window.addEventListener('resize', resetSize);
+      return { fire };
+    })();
+
+    // ===== 렌더링 =====
+    function gridFor(n){
+      // 자동 그리드: n에 따라 적절하게 배치
+      const cols = n<=4? 2 : n<=9? 3 : n<=16? 4 : 5;
+      itemsEl.style.gridTemplateColumns = `repeat(${cols}, minmax(64px, 1fr))`;
+    }
+    function drawItems(kind, n){
+      itemsEl.innerHTML = '';
+      gridFor(n);
+      for(let i=0;i<n;i++){
+        const d = document.createElement('div');
+        d.className = 'item';
+        if (kind==='circle'){
+          const c = document.createElement('div'); c.className='circle'; d.appendChild(c);
+        } else {
+          const a = document.createElement('div'); a.className='apple'; a.textContent='🍎'; d.appendChild(a);
+        }
+        itemsEl.appendChild(d);
+      }
+    }
+
+    function numberRange(){
+      if(state.maxNumber && state.maxNumber>=3) return [1, state.maxNumber];
+      if(state.level==='easy') return [1,5];
+      if(state.level==='hard') return [1,20];
+      return [1,10];
+    }
+
+    function makeQuestion(){
+      const [minN, maxN] = numberRange();
+      const n = rand(minN, maxN);
+      const mode = state.mode==='mix'? (Math.random()>.5? 'circle':'apple') : state.mode;
+      state.current = n; state.currentMode = mode;
+      drawItems(mode, n);
+      const targetWord = mode==='circle'? '동그라미' : '사과';
+      promptText.textContent = `${targetWord}는 몇 개일까요?`;
+      speak(`${targetWord} ${n}개! 몇 개일까요?`, 0.2);
+      // 답 보기 만들기
+      const cNum = state.choices;
+      const answers = new Set([n]);
+      while(answers.size < cNum){
+        const delta = rand(1, Math.max(2, Math.floor((maxN-minN)/3)));
+        let v = Math.random()>.5 ? n+delta : n-delta;
+        if(v<minN) v = n+delta; if(v>maxN) v = n-delta; if(v<1) v=1; answers.add(v);
+      }
+      const arr = shuffle(Array.from(answers));
+      answersEl.innerHTML = '';
+      arr.forEach((v, i)=>{
+        const b = document.createElement('button');
+        b.className='choice'; b.setAttribute('data-val', v); b.innerHTML = `<span>${v}</span><span class="badge">${i+1}</span>`;
+        b.addEventListener('click', ()=>selectAnswer(v, b));
+        answersEl.appendChild(b);
+      });
+    }
+
+    function updateStats(){
+      scoreEl.textContent = state.score; bestEl.textContent = state.best; streakEl.textContent = state.streak;
+      localStorage.setItem('score', state.score);
+      localStorage.setItem('best', state.best);
+      localStorage.setItem('streak', state.streak);
+      localStorage.setItem('history', JSON.stringify(state.history));
+    }
+
+    function finish(correct){
+      if(correct){
+        state.score += 1; state.streak += 1; if(state.score>state.best) state.best = state.score;
+        updateStats();
+        correctSound(); confetti.fire();
+      }else{
+        state.streak = 0; updateStats();
+      }
+    }
+
+    function selectAnswer(v, el){
+      const correct = (v === state.current);
+      if(correct){
+        el.classList.add('correct');
+        finish(true);
+        setTimeout(()=>makeQuestion(), 600);
+      }else{
+        el.classList.add('wrong');
+        wrongSound(); if(navigator.vibrate) navigator.vibrate(120);
+      }
+    }
+
+    function speak(text, delay=0){
+      if(!$('#tts').checked) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 1; u.pitch = 1.05;
+      setTimeout(()=> speechSynthesis.speak(u), delay*1000);
+    }
+
+    // ===== 이벤트 & 초기화 =====
+    function applySettingsToUI(){
+      $('#mode').value = state.mode;
+      $('#level').value = state.level;
+      $('#choices').value = String(state.choices);
+      $('#tts').checked = state.tts;
+      $('#hotkey').checked = state.hotkey;
+      $('#maxNumber').value = state.maxNumber || '';
+      $('#muteBtn').textContent = state.mute? '🔇 소리 꺼짐' : '🔊 소리 켜짐';
+      $('#muteBtn').setAttribute('aria-pressed', String(state.mute));
+      updateStats();
+    }
+
+    // 버튼들
+    $('#startBtn').addEventListener('click', ()=>{ clickSound(); makeQuestion(); });
+    $('#resetBtn').addEventListener('click', ()=>{ clickSound(); state.score=0; state.streak=0; updateStats(); makeQuestion(); });
+    $('#muteBtn').addEventListener('click', ()=>{ state.mute=!state.mute; localStorage.setItem('mute', state.mute?'1':'0'); applySettingsToUI(); clickSound(); });
+    $('#fullscreenBtn').addEventListener('click', ()=>{ clickSound(); const el=document.documentElement; if(!document.fullscreenElement){ el.requestFullscreen?.(); } else { document.exitFullscreen?.(); }});
+    $('#newQ').addEventListener('click', ()=>{ clickSound(); makeQuestion(); });
+    $('#showAnswer').addEventListener('click', ()=>{ clickSound(); $$('.choice').forEach(ch=>{ if(parseInt(ch.dataset.val,10)===state.current){ ch.classList.add('correct'); } }); });
+    $('#bigCount').addEventListener('click', ()=>{ clickSound(); const n=state.current||0; promptText.textContent = `정답: ${n}`; speak(`${n}개`, 0); });
+    $('#hideItems').addEventListener('click', ()=>{ clickSound(); itemsEl.style.visibility = itemsEl.style.visibility==='hidden'? 'visible':'hidden'; });
+
+    // 설정 변경 저장
+    $('#mode').addEventListener('change', e=>{ state.mode = e.target.value; localStorage.setItem('mode', state.mode); makeQuestion();});
+    $('#level').addEventListener('change', e=>{ state.level = e.target.value; localStorage.setItem('level', state.level); makeQuestion();});
+    $('#choices').addEventListener('change', e=>{ state.choices = parseInt(e.target.value,10); localStorage.setItem('choices', state.choices); makeQuestion();});
+    $('#tts').addEventListener('change', e=>{ state.tts = e.target.checked; localStorage.setItem('tts', state.tts?'1':'0'); });
+    $('#hotkey').addEventListener('change', e=>{ state.hotkey = e.target.checked; localStorage.setItem('hotkey', state.hotkey?'1':'0'); });
+    $('#maxNumber').addEventListener('change', e=>{ const n=parseInt(e.target.value,10); state.maxNumber = isNaN(n)?0:Math.max(3, Math.min(50, n)); localStorage.setItem('maxNumber', state.maxNumber||'0'); makeQuestion(); });
+
+    // 숫자키 단축키
+    document.addEventListener('keydown', e=>{
+      if(!state.hotkey) return;
+      if(e.key>='0' && e.key<='9'){
+        const target = $$('.choice').find(ch=>ch.dataset.val===String(parseInt(e.key,10)));
+        if(target){ target.click(); }
+      }
+    });
+
+    // CSV 저장
+    function toCSV(rows){ return rows.map(r=> r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',') ).join('\n'); }
+    $('#exportCsv').addEventListener('click', ()=>{
+      clickSound();
+      const rows = [ ['time','mode','level','answer','correct','scoreAfter','streakAfter'] ];
+      state.history.forEach(h=>rows.push([h.time,h.mode,h.level,h.answer,h.correct,h.score,h.streak]));
+      const blob = new Blob(["\ufeff"+toCSV(rows)], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='quiz_results.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    });
+    $('#clearStats').addEventListener('click', ()=>{
+      if(confirm('모든 점수와 기록을 지울까요?')){
+        state.score=0; state.best=0; state.streak=0; state.history=[]; updateStats(); localStorage.clear(); applySettingsToUI();
+      }
+    });
+
+    // 정답 기록 훅
+    function logAttempt(correct){
+      state.history.push({ time: new Date().toISOString(), mode: state.currentMode, level: state.level, answer: state.current, correct, score: state.score, streak: state.streak });
+      if(state.history.length>500) state.history.shift();
+      localStorage.setItem('history', JSON.stringify(state.history));
+    }
+
+    // selectAnswer 오버라이드하여 기록 추가
+    const _select = selectAnswer;
+    selectAnswer = function(v, el){
+      const correct = (v === state.current);
+      if(correct){ _select(v, el); logAttempt(true); }
+      else { _select(v, el); logAttempt(false); }
+    }
+
+    // 초기 세팅 적용 및 첫 문제
+    applySettingsToUI();
+    makeQuestion();
+  </script>
+</body>
+</html>
